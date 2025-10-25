@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "../../axios";
 
-const Navbar = ({ onSelectCategory, onSearch }) => {
+const Navbar = ({ onSelectCategory, onClearCategory, onSearch }) => {
   const getInitialTheme = () => {
     const storedTheme = localStorage.getItem("theme");
     return storedTheme ? storedTheme : "light-theme";
@@ -26,7 +26,7 @@ const Navbar = ({ onSelectCategory, onSearch }) => {
 
   const fetchData = async () => {
     try {
-      const response = await axios.get("http://localhost:8080/api/products");
+      const response = await axios.get("/products");
       setSearchResults(response.data);
       console.log(response.data);
     } catch (error) {
@@ -40,7 +40,7 @@ const Navbar = ({ onSelectCategory, onSearch }) => {
       setShowSearchResults(true);
       try {
         const response = await axios.get(
-          `http://localhost:8080/api/products/search?keyword=${value}`
+          `/products/search?keyword=${value}`
         );
         setSearchResults(response.data);
         setNoResults(response.data.length === 0);
@@ -55,19 +55,14 @@ const Navbar = ({ onSelectCategory, onSearch }) => {
     }
   };
 
-const handleCategorySelect = async (category) => {
+const handleCategorySelect = (category) => {
   setSelectedCategory(category);
-  try {
-    // Call the backend endpoint for category filtering
-    const response = await axios.get(
-      `http://localhost:8080/api/products/category/${category}`
-    );
-    setSearchResults(response.data); // show only products of selected category
-    setShowSearchResults(true);
-    setNoResults(response.data.length === 0);
-  } catch (error) {
-    console.error("Error fetching products by category:", error);
+  // Call the parent component's category selection handler
+  if (onSelectCategory) {
+    onSelectCategory(category);
   }
+  // Close the dropdown
+  setShowSearchResults(false);
 };
 
   const toggleTheme = () => {
@@ -155,12 +150,28 @@ const handleCategorySelect = async (category) => {
                     Categories
                   </Link>
                   <ul className="dropdown-menu">
+                    <li>
+                      <button
+                        className="dropdown-item"
+                        onClick={() => {
+                          setSelectedCategory("");
+                          if (onClearCategory) {
+                            onClearCategory();
+                          }
+                        }}
+                      >
+                        <i className="bi bi-grid me-2"></i>
+                        All Products
+                      </button>
+                    </li>
+                    <li><hr className="dropdown-divider" /></li>
                     {categories.map((category) => (
                       <li key={category}>
                         <button
                           className="dropdown-item"
                           onClick={() => handleCategorySelect(category)}
                         >
+                          <i className="bi bi-tag me-2"></i>
                           {category}
                         </button>
                       </li>
@@ -178,39 +189,10 @@ const handleCategorySelect = async (category) => {
                 )}
               </button>
 
-              <div className="d-flex align-items-center cart">
-                {isAuthenticated ? (
-                  <>
-                    {/* ✅ Renamed Cart to My Bag */}
-                    <Link to="/cart" className="nav-link text-dark">
-                      <i
-                        className="bi bi-bag-fill me-2"
-                        style={{ display: "flex", alignItems: "center" }}
-                      >
-                        My Bag
-                      </i>
-                    </Link>
-                    <button
-                      className="btn btn-outline-danger"
-                      onClick={handleLogout}
-                    >
-                      Logout
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <Link to="/login" className="nav-link text-dark">
-                      Login
-                    </Link>
-                    <Link to="/register" className="nav-link text-dark ms-2">
-                      Register
-                    </Link>
-                  </>
-                )}
-
-                {/* ✅ Updated placeholder */}
+              {/* Search Bar */}
+              <div className="search-container me-3">
                 <input
-                  className="form-control me-2 ms-2"
+                  className="form-control"
                   type="search"
                   placeholder="Search shoes..."
                   aria-label="Search"
@@ -219,31 +201,65 @@ const handleCategorySelect = async (category) => {
                   onFocus={() => setSearchFocused(true)}
                   onBlur={() => setSearchFocused(false)}
                 />
+              </div>
 
-                {/* ✅ Search results */}
-                {showSearchResults && (
-                  <ul className="list-group search-results">
-                    {searchResults.length > 0 ? (
-                      searchResults.map((result) => (
-                        <li key={result.id} className="list-group-item">
-                          <Link
-                            to={`/product/${result.id}`}
-                            className="search-result-link"
-                          >
-                            <span>{result.name}</span>
-                          </Link>
-                        </li>
-                      ))
-                    ) : (
-                      noResults && (
-                        <p className="no-results-message">
-                          No shoes found with that name
-                        </p>
-                      )
-                    )}
-                  </ul>
+              {/* User Actions */}
+              <div className="d-flex align-items-center user-actions">
+                {/* Cart is visible for everyone (visitors and members) */}
+                <Link to="/cart" className="nav-link text-dark me-3">
+                  <i className="bi bi-cart-fill me-1"></i>
+                  Cart
+                </Link>
+
+                {isAuthenticated ? (
+                  <>
+                    {/* User Profile Icon */}
+                    <Link to="/profile" className="nav-link text-dark me-3">
+                      <i className="bi bi-person-circle" style={{ fontSize: "1.5rem" }}></i>
+                    </Link>
+                    {/* Logout Button */}
+                    <button
+                      className="btn btn-outline-danger btn-sm"
+                      onClick={handleLogout}
+                    >
+                      Logout
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link to="/login" className="nav-link text-dark me-2">
+                      Login
+                    </Link>
+                    <Link to="/register" className="nav-link text-dark">
+                      Register
+                    </Link>
+                  </>
                 )}
               </div>
+
+              {/* Search results */}
+              {showSearchResults && (
+                <ul className="list-group search-results">
+                  {searchResults.length > 0 ? (
+                    searchResults.map((result) => (
+                      <li key={result.id} className="list-group-item">
+                        <Link
+                          to={`/product/${result.id}`}
+                          className="search-result-link"
+                        >
+                          <span>{result.name}</span>
+                        </Link>
+                      </li>
+                    ))
+                  ) : (
+                    noResults && (
+                      <p className="no-results-message">
+                        No shoes found with that name
+                      </p>
+                    )
+                  )}
+                </ul>
+              )}
             </div>
           </div>
         </nav>

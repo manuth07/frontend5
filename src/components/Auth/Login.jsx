@@ -27,6 +27,9 @@ const Login = () => {
             
             const { token, email: userEmail, name, role } = response.data;
             
+            console.log('Storing token:', token.substring(0, 20) + '...');
+            console.log('Storing user:', { email: userEmail, name, role });
+            
             localStorage.setItem('token', token);
             localStorage.setItem('user', JSON.stringify({ email: userEmail, name, role }));
             
@@ -57,10 +60,23 @@ const Login = () => {
         setShowPassword(!showPassword);
     };
 
+    const handleOverlayClick = (e) => {
+        if (e.target === e.currentTarget) {
+            navigate('/');
+        }
+    };
+
     return (
-        <div className="auth-container">
-            <div className="auth-card">
-                <h2 className="auth-title">Login to HappyHeels</h2>
+        <div className="auth-container auth-modal-overlay" onClick={handleOverlayClick}>
+            <div className="auth-card auth-modal-card">
+                <button 
+                    className="close-button" 
+                    onClick={() => navigate('/')}
+                    title="Close and return to home"
+                >
+                    <i className="bi bi-x-lg"></i>
+                </button>
+                <h2 className="auth-title">Login</h2>
                 
                 {/* ✅ Role Selection Tabs */}
                 <div className="login-type-tabs">
@@ -89,7 +105,7 @@ const Login = () => {
                             id="emailInput"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            placeholder={loginType === 'admin' ? "admin@happyheels.com" : "your-email@example.com"}
+                            placeholder="Enter your email address"
                             required
                         />
                     </div>
@@ -102,7 +118,7 @@ const Login = () => {
                                 id="passwordInput"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                placeholder={loginType === 'admin' ? "admin123" : "Enter your password"}
+                                placeholder="Enter your password"
                                 required
                             />
                             <span className="password-toggle-icon" onClick={togglePasswordVisibility}>
@@ -115,12 +131,6 @@ const Login = () => {
                     </button>
                 </form>
 
-                {/* ✅ Show admin credentials hint */}
-                {loginType === 'admin' && (
-                    <div className="admin-hint">
-                        <small>Demo Admin: admin@happyheels.com / admin123</small>
-                    </div>
-                )}
 
                 <p className="auth-link-text">
                     Don't have an account? <Link to="/register">Register here</Link>

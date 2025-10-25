@@ -7,6 +7,7 @@ const Register = () => {
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [confirmPassword, setConfirmPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false); // State for toggling password visibility
     const [address, setAddress] = useState('');
     const [phone, setPhone] = useState('');
@@ -16,6 +17,17 @@ const Register = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError(''); // Clear previous errors
+
+        // Basic validations
+        const phoneDigitsOnly = phone.replace(/\D/g, '');
+        if (phoneDigitsOnly.length !== 10) {
+            setError('Phone number must be exactly 10 digits');
+            return;
+        }
+        if (password !== confirmPassword) {
+            setError('Passwords do not match');
+            return;
+        }
         try {
             // Log the request payload
             console.log('Register Request Payload:', { name, email, password, address, phone });
@@ -38,9 +50,22 @@ const Register = () => {
         setShowPassword(!showPassword);
     };
 
+    const handleOverlayClick = (e) => {
+        if (e.target === e.currentTarget) {
+            navigate('/');
+        }
+    };
+
     return (
-        <div className="auth-container">
-            <div className="auth-card">
+        <div className="auth-container auth-modal-overlay" onClick={handleOverlayClick}>
+            <div className="auth-card auth-modal-card register-card">
+                <button 
+                    className="close-button" 
+                    onClick={() => navigate('/')}
+                    title="Close and return to home"
+                >
+                    <i className="bi bi-x-lg"></i>
+                </button>
                 <h2 className="auth-title">Register</h2>
                 {error && <div className="alert alert-danger">{error}</div>}
                 <form onSubmit={handleSubmit}>
@@ -82,6 +107,19 @@ const Register = () => {
                             </span>
                         </div>
                     </div>
+                    <div className="form-group password-group">
+                        <label htmlFor="confirmPasswordInput">Confirm Password</label>
+                        <div className="password-input-wrapper">
+                            <input
+                                type={showPassword ? "text" : "password"}
+                                className="form-control"
+                                id="confirmPasswordInput"
+                                value={confirmPassword}
+                                onChange={(e) => setConfirmPassword(e.target.value)}
+                                required
+                            />
+                        </div>
+                    </div>
                     <div className="form-group">
                         <label htmlFor="addressInput">Address</label>
                         <input
@@ -96,13 +134,20 @@ const Register = () => {
                     <div className="form-group">
                         <label htmlFor="phoneInput">Phone</label>
                         <input
-                            type="text"
+                            type="tel"
                             className="form-control"
                             id="phoneInput"
+                            inputMode="numeric"
+                            pattern="[0-9]{10}"
+                            maxLength={10}
                             value={phone}
-                            onChange={(e) => setPhone(e.target.value)}
+                            onChange={(e) => {
+                                const digits = e.target.value.replace(/\D/g, '').slice(0, 10);
+                                setPhone(digits);
+                            }}
                             required
                         />
+                        <small className="text-muted">Enter 10 digit number</small>
                     </div>
                     <button type="submit" className="auth-button">Register</button>
                 </form>

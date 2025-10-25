@@ -11,10 +11,11 @@
     background-color: #ffffff;
     border-radius: 12px;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-    padding: 40px;
+    padding: 24px 24px 16px;
     width: 100%;
     max-width: 400px;
     text-align: center;
+    position: relative;
 }
 
 .auth-title {
@@ -62,7 +63,7 @@
     font-weight: 600;
     cursor: pointer;
     transition: background-color 0.3s ease;
-    margin-top: 20px;
+    margin-top: 12px;
 }
 
 .auth-button:hover {
@@ -151,4 +152,60 @@
     border-radius: 5px;
     margin: 15px 0;
     text-align: center;
+}
+
+/* Close Button */
+.close-button {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    background: none;
+    border: none;
+    font-size: 1.5em;
+    color: #666;
+    cursor: pointer;
+    padding: 5px;
+    border-radius: 50%;
+    width: 35px;
+    height: 35px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+    z-index: 10;
+}
+
+/* Make register form fully visible without scrolling */
+.register-card {
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.register-card form {
+    overflow-y: auto;
+    padding-bottom: 8px;
+}
+
+.register-card .form-group {
+    margin-bottom: 12px;
+}
+
+.register-card .auth-title {
+    margin-bottom: 16px;
+}
+
+.register-card .auth-button {
+    position: sticky;
+    bottom: 0;
+}
+
+.close-button:hover {
+    background-color: #f0f0f0;
+    color: #333;
+    transform: scale(1.1);
+}
+
+.close-button:active {
+    transform: scale(0.95);
 }

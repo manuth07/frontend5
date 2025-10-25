@@ -1,9 +1,36 @@
-import React, { useContext } from 'react';
+import React, { useContext, useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import AppContext from '../../Context/Context';
+import API from '../../axios';
 
 const AdminDashboard = () => {
     const { user } = useContext(AppContext);
+    const [stats, setStats] = useState({
+        totalProducts: 0,
+        totalUsers: 0,
+        pendingOrders: 0,
+        totalRevenue: 0
+    });
+
+    useEffect(() => {
+        const fetchStats = async () => {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await API.get('/stats', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                setStats(response.data);
+            } catch (error) {
+                console.error('Error fetching dashboard stats:', error);
+            }
+        };
+
+        if (user?.role === 'ROLE_ADMIN') {
+            fetchStats();
+        }
+    }, [user]);
 
     return (
         <div className="container mt-4">
@@ -43,11 +70,17 @@ const AdminDashboard = () => {
                         <div className="col-md-4 mb-3">
                             <div className="card text-white bg-warning">
                                 <div className="card-body">
-                                    <h5 className="card-title">📋 View Orders</h5>
-                                    <p className="card-text">See all customer orders and order history</p>
-                                    <button className="btn btn-light" disabled>
-                                        Coming Soon
-                                    </button>
+                                    <h5 className="card-title">📋 Manage Orders</h5>
+                                    <p className="card-text">View orders, bank slips, and update order status</p>
+                                    {stats.pendingOrders > 0 && (
+                                        <p className="card-text">
+                                            <span className="badge bg-danger me-2">{stats.pendingOrders}</span>
+                                            Pending Orders
+                                        </p>
+                                    )}
+                                    <Link to="/admin/orders" className="btn btn-light">
+                                        Manage Orders
+                                    </Link>
                                 </div>
                             </div>
                         </div>
@@ -61,19 +94,19 @@ const AdminDashboard = () => {
                                     <h5 className="card-title">Quick Stats</h5>
                                     <div className="row text-center">
                                         <div className="col-md-3">
-                                            <h3>0</h3>
+                                            <h3>{stats.totalProducts}</h3>
                                             <p className="text-muted">Total Products</p>
                                         </div>
                                         <div className="col-md-3">
-                                            <h3>0</h3>
+                                            <h3>{stats.totalUsers}</h3>
                                             <p className="text-muted">Total Users</p>
                                         </div>
                                         <div className="col-md-3">
-                                            <h3>0</h3>
-                                            <p className="text-muted">Total Orders</p>
+                                            <h3>{stats.pendingOrders}</h3>
+                                            <p className="text-muted">Pending Orders</p>
                                         </div>
                                         <div className="col-md-3">
-                                            <h3>₹0</h3>
+                                            <h3>LKR {stats.totalRevenue.toFixed(2)}</h3>
                                             <p className="text-muted">Total Revenue</p>
                                         </div>
                                     </div>

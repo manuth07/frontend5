@@ -6,7 +6,7 @@ import { Button } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 
 const Cart = () => {
-  const { cart, removeFromCart, clearCart, user } = useContext(AppContext);
+  const { cart, removeFromCart, clearCart, user, updateCartQuantity } = useContext(AppContext);
   const [cartItems, setCartItems] = useState([]);
   const [totalPrice, setTotalPrice] = useState(0);
   const [cartImage, setCartImage] = useState([]);
@@ -63,28 +63,23 @@ const Cart = () => {
     return file;
   }
 
-  const handleIncreaseQuantity = (itemId) => {
-    const newCartItems = cartItems.map((item) => {
-      if (item.id === itemId) {
-        if (item.quantity < item.stockQuantity) {
-          return { ...item, quantity: item.quantity + 1 };
-        } else {
-          alert("Cannot add more than available stock");
-        }
-      }
-      return item;
-    });
-    setCartItems(newCartItems);
+  const handleIncreaseQuantity = async (itemId) => {
+    const target = cartItems.find(i => i.id === itemId);
+    if (!target) return;
+    const nextQty = target.quantity + 1;
+    if (nextQty > (target.stockQuantity || 999)) {
+      alert("Cannot add more than available stock");
+      return;
+    }
+    await updateCartQuantity(itemId, nextQty);
   };
   
 
-  const handleDecreaseQuantity = (itemId) => {
-    const newCartItems = cartItems.map((item) =>
-      item.id === itemId
-        ? { ...item, quantity: Math.max(item.quantity - 1, 1) }
-        : item
-    );
-    setCartItems(newCartItems);
+  const handleDecreaseQuantity = async (itemId) => {
+    const target = cartItems.find(i => i.id === itemId);
+    if (!target) return;
+    const nextQty = Math.max(target.quantity - 1, 1);
+    await updateCartQuantity(itemId, nextQty);
   };
 
   const handleRemoveFromCart = (itemId) => {
@@ -103,41 +98,14 @@ const Cart = () => {
     setShowModal(true);
   };
 
-  const handleCheckout = async () => {
-    try {
-      for (const item of cartItems) {
-        const { imageUrl, imageName, imageData, imageType, quantity, ...rest } = item;
-        const updatedStockQuantity = item.stockQuantity - item.quantity;
-  
-        const updatedProductData = { ...rest, stockQuantity: updatedStockQuantity };
-        console.log("updated product data", updatedProductData)
-  
-        const cartProduct = new FormData();
-        cartProduct.append("imageFile", cartImage);
-        cartProduct.append(
-          "product",
-          new Blob([JSON.stringify(updatedProductData)], { type: "application/json" })
-        );
-  
-        await API
-          .put(`/product/${item.id}`, cartProduct, {
-            headers: {
-              "Content-Type": "multipart/form-data",
-            },
-          })
-          .then((response) => {
-            console.log("Product updated successfully:", (cartProduct));
-          })
-          .catch((error) => {
-            console.error("Error updating product:", error);
-          });
-      }
-      clearCart();
-      setCartItems([]);
-      setShowModal(false);
-    } catch (error) {
-      console.log("error during checkout", error);
-    }
+  const handleOrderSuccess = () => {
+    // Clear cart after successful order
+    clearCart();
+    setCartItems([]);
+    setShowModal(false);
+    
+    // Optional: Show success message or redirect
+    alert('Order placed successfully! You will receive a confirmation email.');
   };
 
   return (
@@ -240,7 +208,7 @@ const Cart = () => {
           handleClose={() => setShowModal(false)}
           cartItems={cartItems}
           totalPrice={totalPrice}
-          handleCheckout={handleCheckout}
+          onOrderSuccess={handleOrderSuccess}
         />
       )}
     </div>

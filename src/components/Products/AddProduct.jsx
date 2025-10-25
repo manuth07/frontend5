@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import axios from "../../axios";
+import API from "../../axios";
 
 const AddProduct = () => {
   const [product, setProduct] = useState({
@@ -33,19 +33,65 @@ const AddProduct = () => {
       new Blob([JSON.stringify(product)], { type: "application/json" })
     );
 
-    axios
-      .post("http://localhost:8080/api/product", formData, {
+    const token = localStorage.getItem('token');
+    const user = localStorage.getItem('user');
+    
+    // Check if user is logged in
+    if (!token || !user) {
+      alert("Please login first!");
+      window.location.href = '/login';
+      return;
+    }
+    
+    // Check if user is admin
+    try {
+      const userData = JSON.parse(user);
+      if (userData.role !== 'ROLE_ADMIN') {
+        alert("Only admins can add products!");
+        return;
+      }
+    } catch (e) {
+      alert("Invalid user data. Please login again.");
+      window.location.href = '/login';
+      return;
+    }
+    
+    console.log("Submitting with token:", token.substring(0, 20) + "...");
+    
+    API
+      .post("/product", formData, {
         headers: {
           "Content-Type": "multipart/form-data",
+          "Authorization": `Bearer ${token}`
         },
       })
       .then((response) => {
         console.log("Product added successfully:", response.data);
-        alert("Product added successfully");
+        alert("Product added successfully!");
+        // Reset form
+        setProduct({
+          name: "",
+          brand: "",
+          description: "",
+          price: "",
+          category: "",
+          stockQuantity: "",
+          releaseDate: "",
+          productAvailable: false,
+        });
+        setImage(null);
       })
       .catch((error) => {
-        console.error("Error adding product:", error);
-        alert("Error adding product");
+        console.error("Full error:", error);
+        console.error("Error response:", error.response);
+        if (error.response?.status === 403) {
+          alert("Access denied! Make sure you're logged in as ADMIN.\n\nPlease logout and login again with admin credentials:\nadmin@happyheels.com / admin123");
+        } else if (error.response?.status === 401) {
+          alert("Session expired! Please login again.");
+          window.location.href = '/login';
+        } else {
+          alert("Error adding product: " + (error.response?.data?.message || error.message));
+        }
       });
   };
 
